@@ -188,7 +188,12 @@ mark{background:var(--hl-bg);color:var(--hl-fg);padding:0 2px;border-radius:3px;
 <div class="drawer-body">
 <div class="section-label">CORS proxy</div>
 <input type="url" id="proxy-url-input" class="proxy-input" placeholder="https://your-worker.workers.dev" autocomplete="off" spellcheck="false">
-<div class="check-hint" style="margin-top:6px;line-height:1.5">Wajib di-set untuk hasil reliable. Public proxy sering 403/down.</div>
+<div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+<button class="btn-primary" id="btn-save-worker" style="padding:7px 12px;font-size:12px">Simpan worker ini</button>
+<span class="check-hint" style="margin:0;flex:1">Wajib di-set, public proxy sering down.</span>
+</div>
+<div class="section-label">Workers tersimpan</div>
+<div id="workers-list"></div>
 <div class="section-label">Sumber utama</div>
 <label class="check-row"><input type="checkbox" data-src="news" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Berita (Google News)<span class="check-hint">Detik, Kompas, Antara, BBC, dll</span></span></label>
 <label class="check-row"><input type="checkbox" data-src="reddit" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Reddit<span class="check-hint">Posts dari seluruh subreddit</span></span></label>
@@ -233,14 +238,14 @@ mark{background:var(--hl-bg);color:var(--hl-fg);padding:0 2px;border-radius:3px;
 "use strict";
 var LS = "newsradar_v1";
 function load(){try{var v=localStorage.getItem(LS);return v?JSON.parse(v):null}catch(e){return null}}
-function save(){try{localStorage.setItem(LS,JSON.stringify({sources:S.sources,region:S.region,time:S.time,customFrom:S.customFrom,customTo:S.customTo,strict:S.strict,sites:S.sites,theme:S.theme,proxyUrl:S.proxyUrl||"",recent:S.recent.slice(0,10),bookmarks:S.bookmarks.slice(0,200),watchlists:(S.watchlists||[]).slice(0,50)}))}catch(e){}}
+function save(){try{localStorage.setItem(LS,JSON.stringify({sources:S.sources,region:S.region,time:S.time,customFrom:S.customFrom,customTo:S.customTo,strict:S.strict,sites:S.sites,theme:S.theme,proxyUrl:S.proxyUrl||"",workers:(S.workers||[]).slice(0,20),recent:S.recent.slice(0,10),bookmarks:S.bookmarks.slice(0,200),watchlists:(S.watchlists||[]).slice(0,50)}))}catch(e){}}
 var S = load() || {};
 S.sources = Object.assign({}, {news:true,reddit:true,bluesky:true,kaskus:true,kompasiana:true,telegram:true,youtube:true,mastodon:false,hn:false,setkab:false,kemnaker:false,dpr:false,ma:false}, S.sources||{});
 S.region = S.region||"both"; S.time = S.time||"7d";
 S.customFrom = S.customFrom||""; S.customTo = S.customTo||"";
 S.strict = !!S.strict; S.sites = Array.isArray(S.sites)?S.sites:[];
 S.theme = S.theme||"auto"; S.proxyUrl = S.proxyUrl||"";
-S.recent = S.recent||[]; S.bookmarks = S.bookmarks||[]; S.watchlists = S.watchlists||[];
+S.recent = S.recent||[]; S.bookmarks = S.bookmarks||[]; S.watchlists = S.watchlists||[]; S.workers = S.workers||[];
 
 var lastResults=[], activeKind="all", activeDomain="", hidden=[], token=0, toastT=null;
 
@@ -328,6 +333,26 @@ async function sNews(q,reg,kind,lab,opts){
   return tFilter(out);
 }
 async function sSite(q,site,lab,kind){return sNews(q,"id",kind,lab,{extraSite:site})}
+
+async function sSetkab(q){
+  var rq=refine(q);
+  var url="https://setkab.go.id/?s="+encodeURIComponent(rq)+"&feed=rss2";
+  try{
+    var xml=await pFetch(url,false);
+    var doc=new DOMParser().parseFromString(xml,"text/xml");
+    if(doc.querySelector("parsererror"))throw new Error("Bad XML");
+    var its=doc.querySelectorAll("item"),out=[];
+    for(var i=0;i<its.length;i++){
+      var it=its[i],t=it.querySelector("title"),l=it.querySelector("link"),p=it.querySelector("pubDate"),d=it.querySelector("description");
+      out.push({title:decEnt(t?t.textContent:""),url:l?l.textContent:"",source:"Setkab",publishedAt:new Date(p?p.textContent:""),snippet:strip(d?d.textContent:"").slice(0,200),kind:"gov"});
+    }
+    if(out.length===0)throw new Error("Empty result, falling back");
+    return tFilter(out);
+  }catch(e){
+    console.warn("Setkab direct fetch failed, falling back to Google:",e.message);
+    return sSite(q,"setkab.go.id","Setkab","gov");
+  }
+}
 async function sReddit(q){
   var rq=refine(q),tp=rdtPreset();
   var u="https://www.reddit.com/search.json?q="+encodeURIComponent(rq)+"&t="+tp+"&sort=new&limit=25&include_over_18=on";
@@ -365,7 +390,7 @@ function tasks(q){
   if(S.sources.kompasiana)t.push({kind:"kompasiana",label:"Kompasiana",run:function(){return sSite(q,"kompasiana.com","Kompasiana","kompasiana")}});
   if(S.sources.telegram)t.push({kind:"telegram",label:"Telegram",run:function(){return sSite(q,"t.me","Telegram","telegram")}});
   if(S.sources.youtube)t.push({kind:"youtube",label:"YouTube",run:function(){return sSite(q,"youtube.com","YouTube","youtube")}});
-  if(S.sources.setkab)t.push({kind:"gov",label:"Setkab",run:function(){return sSite(q,"setkab.go.id","Setkab","gov")}});
+  if(S.sources.setkab)t.push({kind:"gov",label:"Setkab",run:function(){return sSetkab(q)}});
   if(S.sources.kemnaker)t.push({kind:"gov",label:"Kemnaker",run:function(){return sSite(q,"kemnaker.go.id","Kemnaker","gov")}});
   if(S.sources.dpr)t.push({kind:"gov",label:"DPR",run:function(){return sSite(q,"dpr.go.id","DPR RI","gov")}});
   if(S.sources.ma)t.push({kind:"gov",label:"MA",run:function(){return sSite(q,"mahkamahagung.go.id","Mahkamah Agung","gov")}});
@@ -522,6 +547,41 @@ function renderWl(){
   }
 }
 
+function saveWorker(){
+  var url=($("#proxy-url-input").value||"").trim();
+  if(!url){toast("Isi URL worker dulu");return}
+  var existing=(S.workers||[]).find(function(w){return w.url===url});
+  if(existing){toast("Worker ini sudah tersimpan: "+existing.name);return}
+  var name=(window.prompt&&window.prompt("Nama worker:","Worker "+((S.workers||[]).length+1)))||"";name=name.trim();
+  if(!name)return;
+  S.workers=S.workers||[];
+  S.workers.unshift({id:"w_"+Date.now(),name:name,url:url});
+  S.workers=S.workers.slice(0,20);
+  save();toast("Tersimpan: "+name);renderWorkers();
+}
+function useWorker(id){
+  var w=(S.workers||[]).find(function(x){return x.id===id});if(!w)return;
+  S.proxyUrl=w.url;
+  var pIn=$("#proxy-url-input");if(pIn)pIn.value=w.url;
+  save();toast("Aktif: "+w.name);renderWorkers();
+}
+function delWorker(id){
+  var w=(S.workers||[]).find(function(x){return x.id===id});
+  S.workers=(S.workers||[]).filter(function(x){return x.id!==id});
+  save();renderWorkers();
+  if(w)toast("Dihapus: "+w.name);
+}
+function renderWorkers(){
+  var l=$("#workers-list");if(!l)return;
+  if(!S.workers||S.workers.length===0){l.innerHTML='<div class="empty-mini">Belum ada workers tersimpan.</div>';return}
+  var current=(S.proxyUrl||"").replace(/\/+$/,"");
+  l.innerHTML=S.workers.map(function(w){
+    var active=w.url.replace(/\/+$/,"")===current;
+    var lbl=active?'<strong style="color:var(--accent)">'+esc(w.name)+' \u00b7 aktif</strong>':esc(w.name);
+    return '<div class="saved-row"><button class="saved-text" data-w-use="'+esc(w.id)+'">'+lbl+'<span class="saved-meta">'+esc(w.url)+'</span></button><button class="icon-btn" data-w-del="'+esc(w.id)+'" aria-label="Hapus"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>';
+  }).join("");
+}
+
 function renderRecent(){
   var el=$("#recent-list");
   if(S.recent.length===0){el.innerHTML='<div class="empty-mini">Belum ada riwayat pencarian.</div>';return}
@@ -582,7 +642,12 @@ pIn.addEventListener("change",commitPx);pIn.addEventListener("blur",commitPx);
 
 $("#theme-seg").addEventListener("click",function(e){var b=e.target.closest("button[data-theme]");if(!b)return;S.theme=b.dataset.theme;save();applyTheme()});
 
-$("#btn-settings").addEventListener("click",function(){renderRecent();openDrawer("drawer-settings")});
+$("#btn-settings").addEventListener("click",function(){renderRecent();renderWorkers();openDrawer("drawer-settings")});
+$("#btn-save-worker").addEventListener("click",saveWorker);
+$("#workers-list").addEventListener("click",function(e){
+  var u=e.target.closest("[data-w-use]");if(u){useWorker(u.dataset.wUse);return}
+  var d=e.target.closest("[data-w-del]");if(d){delWorker(d.dataset.wDel);return}
+});
 $("#btn-bookmarks").addEventListener("click",function(){renderBm();openDrawer("drawer-bookmarks")});
 $("#btn-watchlist").addEventListener("click",function(){renderWl();openDrawer("drawer-watchlist")});
 $("#btn-save-watchlist").addEventListener("click",saveWl);
