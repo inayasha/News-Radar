@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>News Radar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ctext y='20' font-size='20'%3E%F0%9F%93%A1%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#fff;--bg-soft:#f5f7fa;--bg-sunk:#eef1f6;--fg:#0f172a;--fg-soft:#475569;--fg-muted:#94a3b8;--border:#e2e8f0;--border-2:#cbd5e1;--accent:#2563eb;--accent-fg:#fff;--success:#16a34a;--danger:#dc2626;--shadow:0 1px 2px rgba(15,23,42,.04),0 4px 12px rgba(15,23,42,.04);--safe-bot:env(safe-area-inset-bottom);--hl-bg:#fef08a;--hl-fg:#422006}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1220;--bg-soft:#131b2e;--bg-sunk:#0a1120;--fg:#e2e8f0;--fg-soft:#94a3b8;--fg-muted:#64748b;--border:#1e293b;--border-2:#334155;--accent:#60a5fa;--accent-fg:#0b1220;--hl-bg:rgba(251,191,36,.28);--hl-fg:#fef9c3}}
+[data-theme=dark]{--bg:#0b1220;--bg-soft:#131b2e;--bg-sunk:#0a1120;--fg:#e2e8f0;--fg-soft:#94a3b8;--fg-muted:#64748b;--border:#1e293b;--border-2:#334155;--accent:#60a5fa;--accent-fg:#0b1220;--hl-bg:rgba(251,191,36,.28);--hl-fg:#fef9c3}
+*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.5;color:var(--fg);background:var(--bg-sunk);min-height:100dvh;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}input,button,select{font:inherit}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+mark{background:var(--hl-bg);color:var(--hl-fg);padding:0 2px;border-radius:3px;font-weight:500}
+.app{max-width:720px;margin:0 auto;min-height:100dvh;background:var(--bg);padding-bottom:calc(2rem + var(--safe-bot));border-left:1px solid var(--border);border-right:1px solid var(--border)}
+@media(max-width:720px){.app{border:0}}
+.topbar{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--border)}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px}
+.brand-mark{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:var(--accent-fg)}
+.icon-btn{width:38px;height:38px;border-radius:999px;background:transparent;border:1px solid transparent;display:grid;place-items:center;color:var(--fg-soft);transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--bg-soft);color:var(--fg)}
+.topbar-actions{display:flex;gap:2px}
+.search-wrap{padding:12px 16px 4px}
+.search-box{display:flex;align-items:center;background:var(--bg-soft);border:1px solid var(--border);border-radius:999px;padding:0 8px 0 14px;transition:border-color .15s,box-shadow .15s}
+.search-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.22)}
+.search-box svg{color:var(--fg-muted);flex-shrink:0}
+.search-input{flex:1;background:transparent;border:0;outline:0;padding:12px 8px;font-size:15px;color:var(--fg);min-width:0}
+.search-input::placeholder{color:var(--fg-muted)}
+.search-clear{background:transparent;border:0;padding:6px;border-radius:999px;color:var(--fg-muted);display:none}
+.search-box.has-value .search-clear{display:grid;place-items:center}
+.search-clear:hover{background:var(--border);color:var(--fg)}
+.filters{padding:6px 16px 4px}
+.chip-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px}
+.chip-row::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;border:1px solid var(--border);background:var(--bg);color:var(--fg-soft);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:500;transition:all .15s;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.chip:hover{border-color:var(--border-2);color:var(--fg)}
+.chip.active{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.chip-toggle{flex-shrink:0;border:1px dashed var(--border-2);background:transparent;color:var(--fg-soft);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:500;transition:all .15s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip-toggle:hover{color:var(--fg);border-color:var(--fg-soft)}
+.chip-toggle.active{background:var(--fg);color:var(--bg);border-color:var(--fg);border-style:solid}
+.tcr{display:none;padding:6px 16px 8px;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--fg-soft)}
+.tcr.active{display:flex}
+.tcr input[type=date]{flex:1;min-width:130px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft);color:var(--fg);font-size:13px;outline:none}
+.tcr input[type=date]:focus{border-color:var(--accent)}
+.meta-row{padding:10px 16px 6px;font-size:12px;color:var(--fg-muted);display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;letter-spacing:.04em;gap:8px}
+.meta-actions{display:flex;gap:4px}
+.meta-actions .icon-btn{width:30px;height:30px;color:var(--fg-muted)}
+.meta-actions .icon-btn:hover{color:var(--accent)}
+.results{padding:0 16px}
+.card{border-bottom:1px solid var(--border);padding:14px 0;display:flex;flex-direction:column;gap:6px}
+.card:last-child{border-bottom:0}
+.card-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fg-muted);flex-wrap:wrap}
+.src-badge{color:var(--accent);font-weight:500;display:inline-flex;align-items:center;gap:4px}
+.src-dot{width:6px;height:6px;border-radius:999px;background:var(--accent);flex-shrink:0}
+.src-dot.k-news{background:#2563eb}.src-dot.k-reddit{background:#ff4500}.src-dot.k-bluesky{background:#0085ff}.src-dot.k-kaskus{background:#063}.src-dot.k-kompasiana{background:#0089bd}.src-dot.k-telegram{background:#08c}.src-dot.k-youtube{background:#f03}.src-dot.k-mastodon{background:#6364ff}.src-dot.k-hn{background:#f60}
+.card-title{font-weight:500;font-size:15px;line-height:1.4;color:var(--fg);margin:0}
+.card-title a{color:inherit}
+.card-snippet{font-size:13px;color:var(--fg-soft);line-height:1.5;margin:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card-actions{display:flex;gap:4px;margin-top:4px;margin-left:-8px}
+.card-actions .icon-btn{width:32px;height:32px}
+.state{padding:48px 24px;text-align:center;color:var(--fg-soft)}
+.state-icon{width:56px;height:56px;border-radius:999px;background:var(--bg-soft);display:grid;place-items:center;color:var(--fg-muted);margin:0 auto 12px}
+.state-title{font-weight:500;color:var(--fg);font-size:16px;margin:0 0 4px}
+.state-desc{font-size:13px;margin:0 auto;max-width:320px}
+.state-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:16px}
+.state-actions .chip{background:var(--bg-soft)}
+.skeleton{border-bottom:1px solid var(--border);padding:14px 0}
+.sk-line{height:12px;border-radius:4px;background:linear-gradient(90deg,var(--bg-soft),var(--border),var(--bg-soft));background-size:200% 100%;animation:shimmer 1.6s infinite;margin-bottom:8px}
+.sk-line.short{width:40%}.sk-line.long{width:90%}.sk-line.med{width:70%}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.progress{padding:0 16px 8px;display:flex;flex-wrap:wrap;gap:6px}
+.pgi{font-size:11px;padding:4px 10px;border-radius:999px;background:var(--bg-soft);color:var(--fg-soft);display:inline-flex;align-items:center;gap:5px}
+.pgi.done{color:var(--success)}.pgi.fail{color:var(--danger)}
+.pgi-spin{width:8px;height:8px;border:1.5px solid var(--border-2);border-top-color:var(--accent);border-radius:999px;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bg);border-radius:16px 16px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.2);max-height:85vh;transform:translateY(100%);transition:transform .25s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column;padding-bottom:var(--safe-bot)}
+.drawer.open{transform:translateY(0)}
+@media(min-width:720px){.drawer{left:50%;transform:translate(-50%,100%);max-width:480px;border-radius:16px;bottom:16px}.drawer.open{transform:translate(-50%,0)}}
+.drawer-handle{width:36px;height:4px;background:var(--border-2);border-radius:999px;margin:8px auto 4px}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 12px;border-bottom:1px solid var(--border);gap:8px}
+.drawer-title{font-weight:600;font-size:16px;margin:0;flex:1}
+.drawer-body{overflow-y:auto;padding:12px 16px 24px;flex:1}
+.section-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-muted);font-weight:600;margin:16px 0 8px}
+.section-label:first-child{margin-top:0}
+.check-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer}
+.check-row:last-child{border-bottom:0}
+.check-row input{display:none}
+.check-box{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--border-2);flex-shrink:0;display:grid;place-items:center;transition:all .15s}
+.check-row input:checked+.check-box{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.check-box svg{display:none}
+.check-row input:checked+.check-box svg{display:block}
+.check-text{flex:1;font-size:14px;line-height:1.3}
+.check-hint{display:block;font-size:12px;color:var(--fg-muted);margin-top:1px}
+.seg{display:flex;background:var(--bg-soft);border-radius:8px;padding:3px;gap:2px}
+.seg button{flex:1;background:transparent;border:0;padding:8px 10px;border-radius:6px;font-size:13px;color:var(--fg-soft);transition:all .15s}
+.seg button.active{background:var(--bg);color:var(--fg);box-shadow:var(--shadow)}
+.saved-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);gap:8px}
+.saved-row:last-child{border-bottom:0}
+.saved-row .saved-text{flex:1;text-align:left;background:transparent;border:0;padding:4px 0;color:var(--fg);font-size:14px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.saved-row .saved-text:hover{color:var(--accent)}
+.saved-row .saved-meta{display:block;font-size:11px;color:var(--fg-muted);margin-top:2px;font-weight:400;text-transform:none;letter-spacing:0}
+.empty-mini{color:var(--fg-muted);font-size:13px;text-align:center;padding:16px 0}
+.disclaimer{background:var(--bg-soft);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--fg-soft);line-height:1.5}
+.disclaimer strong{color:var(--fg)}
+.toast{position:fixed;left:50%;bottom:calc(20px + var(--safe-bot));transform:translate(-50%,80px);z-index:60;background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,.3);transition:transform .25s cubic-bezier(.32,.72,0,1);max-width:90%;text-align:center;display:flex;align-items:center;gap:10px}
+.toast.show{transform:translate(-50%,0)}
+.toast button{background:transparent;border:0;color:var(--accent);font-weight:600;font-size:13px;padding:0;text-transform:uppercase;letter-spacing:.04em}
+.btn-primary{background:var(--accent);color:var(--accent-fg);border:0;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.btn-primary:hover{filter:brightness(1.08)}
+.proxy-input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft);color:var(--fg);font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar"><div class="topbar-inner">
+<div class="brand"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg></span>News Radar</div>
+<div class="topbar-actions">
+<button class="icon-btn" id="btn-watchlist" aria-label="Watchlist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+<button class="icon-btn" id="btn-bookmarks" aria-label="Tersimpan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
+<button class="icon-btn" id="btn-settings" aria-label="Pengaturan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+</div></div></header>
+<div class="search-wrap"><div class="search-box" id="search-box">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+<input class="search-input" id="search-input" type="search" placeholder="Cari kata kunci..." enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off">
+<button class="search-clear" id="search-clear" aria-label="Hapus"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</div></div>
+<div class="filters">
+<div class="chip-row" id="region-chips">
+<button class="chip" data-region="both">Keduanya</button>
+<button class="chip" data-region="id">Indonesia</button>
+<button class="chip" data-region="global">Global</button>
+</div>
+<div class="chip-row" id="time-chips">
+<button class="chip" data-time="1d">24 jam</button>
+<button class="chip" data-time="7d">7 hari</button>
+<button class="chip" data-time="30d">30 hari</button>
+<button class="chip" data-time="lastmonth">Bulan lalu</button>
+<button class="chip" data-time="custom">Kustom</button>
+</div>
+<div class="tcr" id="tcr">
+<span>Dari</span><input type="date" id="cf">
+<span>sampai</span><input type="date" id="ct">
+</div>
+<div class="chip-row" id="site-chips">
+<button class="chip" data-site="">Semua portal</button>
+<button class="chip" data-site="detik.com">Detik</button>
+<button class="chip" data-site="kompas.com">Kompas</button>
+<button class="chip" data-site="cnnindonesia.com">CNN Ind</button>
+<button class="chip" data-site="tempo.co">Tempo</button>
+<button class="chip" data-site="tribunnews.com">Tribun</button>
+<button class="chip" data-site="antaranews.com">Antara</button>
+<button class="chip" data-site="liputan6.com">Liputan6</button>
+<button class="chip" data-site="republika.co.id">Republika</button>
+</div>
+<div class="chip-row">
+<button class="chip-toggle" id="strict-toggle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><circle cx="11" cy="11" r="3"/><path d="m21 21-4.3-4.3"/></svg>Cari ketat</button>
+</div>
+</div>
+<div class="progress" id="progress" hidden></div>
+<div class="filters" id="source-filter-wrap" hidden><div class="chip-row" id="source-filter"></div></div>
+<div class="filters" id="domain-filter-wrap" hidden><div class="chip-row" id="domain-filter"></div></div>
+<div class="meta-row" id="meta-row" hidden>
+<span id="meta-count"></span>
+<div class="meta-actions">
+<button class="icon-btn" id="btn-save-watchlist" aria-label="Simpan ke Watchlist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+<button class="icon-btn" id="btn-export" aria-label="Salin sebagai markdown"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
+</div>
+</div>
+<main class="results" id="results"></main>
+<div id="empty-state" class="state">
+<div class="state-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
+<p class="state-title">Mulai mencari</p>
+<p class="state-desc">Ketik kata kunci untuk mengambil berita & diskusi sosial.</p>
+<div class="state-actions" id="recent-suggestions"></div>
+</div>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer-settings" hidden>
+<div class="drawer-handle"></div>
+<div class="drawer-head"><h2 class="drawer-title">Pengaturan</h2>
+<button class="icon-btn" data-close><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<div class="drawer-body">
+<div class="section-label">CORS proxy</div>
+<input type="url" id="proxy-url-input" class="proxy-input" placeholder="https://your-worker.workers.dev" autocomplete="off" spellcheck="false">
+<div class="check-hint" style="margin-top:6px;line-height:1.5">Wajib di-set untuk hasil reliable. Public proxy sering 403/down.</div>
+<div class="section-label">Sumber utama</div>
+<label class="check-row"><input type="checkbox" data-src="news" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Berita (Google News)<span class="check-hint">Detik, Kompas, Antara, BBC, dll</span></span></label>
+<label class="check-row"><input type="checkbox" data-src="reddit" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Reddit<span class="check-hint">Posts dari seluruh subreddit</span></span></label>
+<label class="check-row"><input type="checkbox" data-src="bluesky" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Bluesky<span class="check-hint">Microblogging, alternatif Twitter</span></span></label>
+<div class="section-label">Forum & sosial via Google</div>
+<label class="check-row"><input type="checkbox" data-src="kaskus" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Kaskus</span></label>
+<label class="check-row"><input type="checkbox" data-src="kompasiana" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Kompasiana</span></label>
+<label class="check-row"><input type="checkbox" data-src="telegram" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Telegram channels</span></label>
+<label class="check-row"><input type="checkbox" data-src="youtube" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">YouTube</span></label>
+<div class="section-label">Opsional</div>
+<label class="check-row"><input type="checkbox" data-src="mastodon"><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Mastodon</span></label>
+<label class="check-row"><input type="checkbox" data-src="hn"><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Hacker News</span></label>
+<div class="section-label">Tema</div>
+<div class="seg" id="theme-seg">
+<button data-theme="auto">Auto</button><button data-theme="light">Terang</button><button data-theme="dark">Gelap</button>
+</div>
+<div class="section-label">Pencarian terakhir</div>
+<div id="recent-list"></div>
+<div class="section-label">Tips</div>
+<div class="disclaimer"><strong>Long-press</strong> hasil = sembunyikan semua dari sumber itu (sesi ini saja). <strong>Twitter/X & TikTok</strong> tidak tersedia (no free API).</div>
+</div>
+</div>
+<div class="drawer" id="drawer-bookmarks" hidden>
+<div class="drawer-handle"></div>
+<div class="drawer-head"><h2 class="drawer-title">Tersimpan</h2>
+<button class="icon-btn" data-close><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<div class="drawer-body" id="bookmarks-list"></div>
+</div>
+<div class="drawer" id="drawer-watchlist" hidden>
+<div class="drawer-handle"></div>
+<div class="drawer-head"><h2 class="drawer-title">Watchlist</h2>
+<button class="icon-btn" data-close><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<div class="drawer-body" id="watchlist-list"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+var LS = "newsradar_v1";
+var DSRC = { news:1,reddit:1,bluesky:1,kaskus:1,kompasiana:1,telegram:1,youtube:1,mastodon:0,hn:0 };
+function load(){try{var v=localStorage.getItem(LS);return v?JSON.parse(v):null}catch(e){return null}}
+function save(){try{localStorage.setItem(LS,JSON.stringify({sources:S.sources,region:S.region,time:S.time,customFrom:S.customFrom,customTo:S.customTo,strict:S.strict,sites:S.sites,theme:S.theme,proxyUrl:S.proxyUrl||"",recent:S.recent.slice(0,10),bookmarks:S.bookmarks.slice(0,200),watchlists:(S.watchlists||[]).slice(0,50)}))}catch(e){}}
+var S = load() || {};
+S.sources = Object.assign({}, {news:true,reddit:true,bluesky:true,kaskus:true,kompasiana:true,telegram:true,youtube:true,mastodon:false,hn:false}, S.sources||{});
+S.region = S.region||"both"; S.time = S.time||"7d";
+S.customFrom = S.customFrom||""; S.customTo = S.customTo||"";
+S.strict = !!S.strict; S.sites = Array.isArray(S.sites)?S.sites:[];
+S.theme = S.theme||"auto"; S.proxyUrl = S.proxyUrl||"";
+S.recent = S.recent||[]; S.bookmarks = S.bookmarks||[]; S.watchlists = S.watchlists||[];
+
+var lastResults=[], activeKind="all", activeDomain="", hidden=[], token=0, toastT=null;
+
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function decEnt(s){if(!s)return"";var t=document.createElement("textarea");t.innerHTML=s;return t.value}
+function strip(s){if(!s)return"";return decEnt(s.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim())}
+function rel(d){if(!d||isNaN(d.getTime()))return"";var x=(Date.now()-d.getTime())/1000;if(x<60)return"baru saja";if(x<3600)return Math.floor(x/60)+" menit lalu";if(x<86400)return Math.floor(x/3600)+" jam lalu";if(x<86400*30)return Math.floor(x/86400)+" hari lalu";return d.toLocaleDateString("id-ID",{day:"numeric",month:"short"})}
+function pad2(n){return String(n).padStart(2,"0")}
+function ymd(d){return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())}
+function host(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}}
+
+function tRange(){
+  var n=new Date();
+  if(S.time==="1d")return{since:Date.now()-86400000,until:Date.now()};
+  if(S.time==="7d")return{since:Date.now()-7*86400000,until:Date.now()};
+  if(S.time==="30d")return{since:Date.now()-30*86400000,until:Date.now()};
+  if(S.time==="lastmonth"){var s=new Date(n.getFullYear(),n.getMonth()-1,1),e=new Date(n.getFullYear(),n.getMonth(),1);return{since:s.getTime(),until:e.getTime()-1}}
+  if(S.time==="custom"){var f=S.customFrom?new Date(S.customFrom+"T00:00:00").getTime():0,t=S.customTo?new Date(S.customTo+"T23:59:59").getTime():Date.now();return{since:f,until:t}}
+  return{since:0,until:Date.now()};
+}
+function tFragGN(){
+  if(S.time==="1d")return"when:1d";
+  if(S.time==="7d")return"when:7d";
+  if(S.time==="30d")return"when:30d";
+  var r=tRange();
+  return"after:"+ymd(new Date(r.since))+" before:"+ymd(new Date(r.until+86400000));
+}
+function rdtPreset(){
+  if(S.time==="1d")return"day";if(S.time==="7d")return"week";if(S.time==="30d")return"month";
+  var r=tRange(),d=Math.ceil((r.until-r.since)/86400000);
+  if(d<=1)return"day";if(d<=7)return"week";if(d<=31)return"month";if(d<=366)return"year";return"all";
+}
+function tFilter(items){
+  if(S.time!=="lastmonth"&&S.time!=="custom")return items;
+  var r=tRange();
+  return items.filter(function(it){if(!it.publishedAt||isNaN(it.publishedAt.getTime()))return true;var t=it.publishedAt.getTime();return t>=r.since&&t<=r.until});
+}
+function refine(q,opts){
+  opts=opts||{};
+  var x=S.strict?'"'+q+'"':q;
+  if(opts.applySites&&S.sites.length>0){
+    var ss=S.sites.map(function(s){return"site:"+s});
+    x+=ss.length===1?" "+ss[0]:" ("+ss.join(" OR ")+")";
+  }
+  return x;
+}
+
+function applyTheme(){
+  if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme",S.theme);
+  document.querySelectorAll("#theme-seg button").forEach(function(b){b.classList.toggle("active",b.dataset.theme===S.theme)});
+}
+
+var PUB=[function(u){return"https://api.allorigins.win/raw?url="+encodeURIComponent(u)},function(u){return"https://corsproxy.io/?"+encodeURIComponent(u)}];
+function withT(p,ms){return Promise.race([p,new Promise(function(_,j){setTimeout(function(){j(new Error("Timeout "+ms))},ms)})])}
+function pxUrl(t){if(!S.proxyUrl)return null;return S.proxyUrl.replace(/\/+$/,"")+"/?url="+encodeURIComponent(t)}
+async function fetchPx(t,j){var r=await withT(fetch(pxUrl(t)),15000);if(!r.ok)throw new Error("HTTP "+r.status);return j?await r.json():await r.text()}
+async function pFetch(u,j){
+  if(S.proxyUrl)return fetchPx(u,j);
+  var le;
+  for(var i=0;i<PUB.length;i++){
+    try{var r=await withT(fetch(PUB[i](u)),15000);if(!r.ok){le=new Error("HTTP "+r.status);continue}return j?await r.json():await r.text()}
+    catch(e){le=e}
+  }
+  throw le||new Error("All proxies failed");
+}
+async function dFetch(u,j){if(S.proxyUrl)return fetchPx(u,j);var r=await withT(fetch(u),15000);if(!r.ok)throw new Error("HTTP "+r.status);return j?await r.json():await r.text()}
+
+function gnURL(q,reg){
+  var loc=reg==="id"?{hl:"id",gl:"ID",ceid:"ID:id"}:{hl:"en-US",gl:"US",ceid:"US:en"};
+  var fq=q+" "+tFragGN();
+  return"https://news.google.com/rss/search?"+new URLSearchParams(Object.assign({q:fq},loc)).toString();
+}
+async function sNews(q,reg,kind,lab,opts){
+  var rq=refine(q,opts||{applySites:false});
+  var xml=await pFetch(gnURL(rq,reg),false);
+  var doc=new DOMParser().parseFromString(xml,"text/xml");
+  if(doc.querySelector("parsererror"))throw new Error("Bad XML");
+  var its=doc.querySelectorAll("item"),out=[];
+  for(var i=0;i<its.length;i++){
+    var it=its[i],tt=it.querySelector("title"),lk=it.querySelector("link"),pb=it.querySelector("pubDate"),sr=it.querySelector("source"),de=it.querySelector("description");
+    out.push({title:decEnt(tt?tt.textContent:""),url:lk?lk.textContent:"",source:lab||(sr?sr.textContent:"News"),publishedAt:new Date(pb?pb.textContent:""),snippet:strip(de?de.textContent:"").slice(0,200),kind:kind||"news"});
+  }
+  return tFilter(out);
+}
+async function sSite(q,site,lab,kind){return sNews(refine(q)+" site:"+site,"id",kind,lab,{applySites:false})}
+async function sReddit(q){
+  var rq=refine(q),tp=rdtPreset();
+  var u="https://www.reddit.com/search.json?q="+encodeURIComponent(rq)+"&t="+tp+"&sort=new&limit=25&include_over_18=on";
+  var d;try{d=await dFetch(u,true)}catch(e){d=JSON.parse(await pFetch(u,false))}
+  var ch=(d.data&&d.data.children)||[];
+  return tFilter(ch.map(function(c){return{title:c.data.title,url:"https://reddit.com"+c.data.permalink,source:"r/"+c.data.subreddit,publishedAt:new Date(c.data.created_utc*1000),snippet:(c.data.selftext||"").slice(0,200),kind:"reddit"}}));
+}
+async function sBsky(q){
+  var rq=refine(q),r=tRange();
+  var u="https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q="+encodeURIComponent(rq)+"&limit=25&sort=latest&since="+encodeURIComponent(new Date(r.since).toISOString())+"&until="+encodeURIComponent(new Date(r.until).toISOString());
+  var d=await dFetch(u,true),ps=d.posts||[];
+  return ps.map(function(p){var rk=p.uri.split("/").pop();return{title:(p.record&&p.record.text)||"(tanpa teks)",url:"https://bsky.app/profile/"+p.author.handle+"/post/"+rk,source:"@"+p.author.handle,publishedAt:new Date(p.indexedAt),snippet:"",kind:"bluesky"}});
+}
+async function sMast(q){
+  var u="https://mastodon.social/api/v2/search?q="+encodeURIComponent(refine(q))+"&type=statuses&limit=20";
+  var d=await dFetch(u,true);
+  return tFilter((d.statuses||[]).map(function(s){var t=strip(s.content);return{title:t.slice(0,200)||"(tanpa teks)",url:s.url,source:"@"+s.account.acct,publishedAt:new Date(s.created_at),snippet:"",kind:"mastodon"}}));
+}
+async function sHN(q){
+  var r=tRange(),sc=Math.floor(r.since/1000),uc=Math.floor(r.until/1000);
+  var u="https://hn.algolia.com/api/v1/search?query="+encodeURIComponent(refine(q))+"&numericFilters=created_at_i>"+sc+",created_at_i<"+uc+"&hitsPerPage=25";
+  var d=await dFetch(u,true);
+  return (d.hits||[]).map(function(h){return{title:h.title||h.story_title||"(tanpa judul)",url:h.url||"https://news.ycombinator.com/item?id="+h.objectID,source:"Hacker News",publishedAt:new Date(h.created_at),snippet:strip(h.story_text||"").slice(0,200),kind:"hn"}});
+}
+
+function tasks(q){
+  var t=[];
+  if(S.sources.news){
+    if(S.region==="both"||S.region==="id")t.push({kind:"news",label:"Berita ID",run:function(){return sNews(q,"id","news",null,{applySites:true})}});
+    if(S.region==="both"||S.region==="global")t.push({kind:"news",label:"Berita Global",run:function(){return sNews(q,"global","news",null,{applySites:true})}});
+  }
+  if(S.sources.reddit)t.push({kind:"reddit",label:"Reddit",run:function(){return sReddit(q)}});
+  if(S.sources.bluesky)t.push({kind:"bluesky",label:"Bluesky",run:function(){return sBsky(q)}});
+  if(S.sources.kaskus)t.push({kind:"kaskus",label:"Kaskus",run:function(){return sSite(q,"kaskus.co.id","Kaskus","kaskus")}});
+  if(S.sources.kompasiana)t.push({kind:"kompasiana",label:"Kompasiana",run:function(){return sSite(q,"kompasiana.com","Kompasiana","kompasiana")}});
+  if(S.sources.telegram)t.push({kind:"telegram",label:"Telegram",run:function(){return sSite(q,"t.me","Telegram","telegram")}});
+  if(S.sources.youtube)t.push({kind:"youtube",label:"YouTube",run:function(){return sSite(q,"youtube.com","YouTube","youtube")}});
+  if(S.sources.mastodon)t.push({kind:"mastodon",label:"Mastodon",run:function(){return sMast(q)}});
+  if(S.sources.hn)t.push({kind:"hn",label:"HackerNews",run:function(){return sHN(q)}});
+  return t;
+}
+
+async function runSearch(q){
+  var tk=++token;q=q.trim();if(!q)return;
+  S.recent=[q].concat(S.recent.filter(function(r){return r!==q})).slice(0,10);save();
+  var ts=tasks(q);
+  if(ts.length===0){toast("Aktifkan minimal satu sumber");return}
+  $("#empty-state").hidden=true;skeleton(Math.min(6,ts.length*2));showProgress(ts);
+  $("#meta-row").hidden=true;$("#source-filter-wrap").hidden=true;$("#domain-filter-wrap").hidden=true;
+  lastResults=[];activeKind="all";activeDomain="";hidden=[];
+  var ps=ts.map(function(task,idx){
+    var pg=document.querySelector('#progress [data-i="'+idx+'"]');
+    return task.run().then(function(items){
+      if(tk!==token)return;
+      lastResults=lastResults.concat(items);
+      if(pg){pg.classList.add("done");var sp=pg.querySelector(".pgi-spin");if(sp)sp.remove();pg.insertAdjacentHTML("afterbegin",'<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg> ')}
+      render();
+    }).catch(function(e){
+      if(tk!==token)return;
+      if(pg){pg.classList.add("fail");var sp=pg.querySelector(".pgi-spin");if(sp)sp.remove();pg.insertAdjacentHTML("afterbegin","× ")}
+      console.warn("Source failed:",task.label,e);
+    });
+  });
+  await Promise.allSettled(ps);
+  if(tk!==token)return;
+  render();
+  setTimeout(function(){if(tk===token)$("#progress").hidden=true},1500);
+  if(lastResults.length===0)emptyState('Tidak ada hasil untuk "'+q+'"',"Coba kata kunci lain, perluas waktu, atau matikan 'Cari ketat'.");
+}
+
+function highlight(text,q){
+  var safe=esc(text||"");
+  if(!q)return safe;
+  var stripped=q.replace(/^["']|["']$/g,"");
+  var terms=stripped.split(/\s+/).filter(function(t){return t.length>=2});
+  if(terms.length===0)return safe;
+  terms.sort(function(a,b){return b.length-a.length});
+  var pat=terms.map(function(t){return t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|");
+  if(!pat)return safe;
+  return safe.replace(new RegExp("("+pat+")","gi"),"<mark>$1</mark>");
+}
+
+function skeleton(n){var h="";for(var i=0;i<n;i++)h+='<div class="skeleton"><div class="sk-line short"></div><div class="sk-line long"></div><div class="sk-line med"></div></div>';$("#results").innerHTML=h}
+function showProgress(ts){var el=$("#progress");el.hidden=false;el.innerHTML=ts.map(function(t,i){return'<span class="pgi" data-i="'+i+'"><span class="pgi-spin"></span>'+esc(t.label)+'</span>'}).join("")}
+function dedupe(items){var seen=Object.create(null),out=[];for(var i=0;i<items.length;i++){var it=items[i],k=(it.title||"").toLowerCase().replace(/[^\w\s]/g,"").trim().slice(0,80);if(!k||seen[k])continue;seen[k]=1;out.push(it)}return out}
+
+function render(){
+  var query=($("#search-input").value||"").trim();
+  var visible=lastResults.filter(function(it){return hidden.indexOf(it.source)===-1});
+  visible=dedupe(visible);
+  visible.sort(function(a,b){var ta=a.publishedAt?a.publishedAt.getTime():0,tb=b.publishedAt?b.publishedAt.getTime():0;if(isNaN(ta))ta=0;if(isNaN(tb))tb=0;return tb-ta});
+
+  var kc={};visible.forEach(function(it){kc[it.kind]=(kc[it.kind]||0)+1});
+  var kinds=Object.keys(kc),fEl=$("#source-filter"),fW=$("#source-filter-wrap");
+  if(kinds.length>1){
+    fW.hidden=false;
+    var L={news:"Berita",reddit:"Reddit",bluesky:"Bluesky",kaskus:"Kaskus",kompasiana:"Kompasiana",telegram:"Telegram",youtube:"YouTube",mastodon:"Mastodon",hn:"HN"};
+    var H='<button class="chip '+(activeKind==="all"?"active":"")+'" data-filter="all">Semua &middot; '+visible.length+'</button>';
+    for(var k=0;k<kinds.length;k++){var kk=kinds[k];H+='<button class="chip '+(activeKind===kk?"active":"")+'" data-filter="'+kk+'">'+(L[kk]||kk)+' &middot; '+kc[kk]+'</button>'}
+    fEl.innerHTML=H;
+  }else fW.hidden=true;
+
+  var filtered=activeKind==="all"?visible:visible.filter(function(it){return it.kind===activeKind});
+
+  var dW=$("#domain-filter-wrap"),dE=$("#domain-filter");
+  var newsItems=filtered.filter(function(it){return it.kind==="news"});
+  if(newsItems.length>=4){
+    var dc={};newsItems.forEach(function(it){var h=host(it.url);if(h)dc[h]=(dc[h]||0)+1});
+    var ds=Object.keys(dc).sort(function(a,b){return dc[b]-dc[a]}).slice(0,8);
+    if(ds.length>=2){
+      dW.hidden=false;
+      var dh='<button class="chip '+(activeDomain===""?"active":"")+'" data-domain="">Semua domain</button>';
+      for(var d=0;d<ds.length;d++)dh+='<button class="chip '+(activeDomain===ds[d]?"active":"")+'" data-domain="'+esc(ds[d])+'">'+esc(ds[d])+' &middot; '+dc[ds[d]]+'</button>';
+      dE.innerHTML=dh;
+    }else dW.hidden=true;
+  }else dW.hidden=true;
+
+  if(activeDomain)filtered=filtered.filter(function(it){if(it.kind!=="news")return true;return host(it.url)===activeDomain});
+
+  $("#meta-row").hidden=false;
+  $("#meta-count").textContent=filtered.length+" hasil";
+
+  var bm={};for(var b=0;b<S.bookmarks.length;b++)bm[S.bookmarks[b].url]=1;
+  var bmF='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
+  var bmE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
+  var shS='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>';
+  var cpS='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+
+  $("#results").innerHTML=filtered.map(function(it,i){
+    var rl=(it.publishedAt&&!isNaN(it.publishedAt.getTime()))?'<span>&middot; '+esc(rel(it.publishedAt))+'</span>':"";
+    var sn=it.snippet?'<p class="card-snippet">'+highlight(it.snippet,query)+'</p>':"";
+    var bi=bm[it.url]?bmF:bmE;
+    return '<article class="card" data-i="'+i+'"><div class="card-meta"><span class="src-badge"><span class="src-dot k-'+esc(it.kind)+'"></span>'+esc(it.source)+'</span>'+rl+'</div><h3 class="card-title"><a href="'+esc(it.url)+'" target="_blank" rel="noopener">'+highlight(it.title,query)+'</a></h3>'+sn+'<div class="card-actions"><button class="icon-btn" data-action="bookmark" data-i="'+i+'" aria-label="Simpan">'+bi+'</button><button class="icon-btn" data-action="share" data-i="'+i+'" aria-label="Bagikan">'+shS+'</button><button class="icon-btn" data-action="copy" data-i="'+i+'" aria-label="Salin">'+cpS+'</button></div></article>';
+  }).join("");
+  $("#results").dataset.cached=JSON.stringify(filtered.map(function(it){return{url:it.url,title:it.title,source:it.source,publishedAt:(it.publishedAt&&!isNaN(it.publishedAt.getTime()))?it.publishedAt.toISOString():null,kind:it.kind,snippet:it.snippet||""}}));
+}
+
+function emptyState(t,d){
+  var el=$("#empty-state");el.hidden=false;
+  el.querySelector(".state-title").textContent=t;
+  el.querySelector(".state-desc").textContent=d;
+  el.querySelector("#recent-suggestions").innerHTML=S.recent.slice(0,5).map(function(q){return'<button class="chip" data-recent="'+esc(q)+'">'+esc(q)+'</button>'}).join("");
+}
+
+function toggleBm(item){
+  var idx=-1;for(var i=0;i<S.bookmarks.length;i++)if(S.bookmarks[i].url===item.url){idx=i;break}
+  if(idx>=0){S.bookmarks.splice(idx,1);toast("Dihapus dari tersimpan")}
+  else{S.bookmarks.unshift(Object.assign({},item,{savedAt:Date.now()}));toast("Disimpan")}
+  save();render();renderBm();
+}
+function renderBm(){
+  var l=$("#bookmarks-list");
+  if(S.bookmarks.length===0){l.innerHTML='<div class="empty-mini">Belum ada berita tersimpan.</div>';return}
+  l.innerHTML=S.bookmarks.map(function(b,i){return '<article class="card" style="border-bottom:1px solid var(--border)"><div class="card-meta"><span class="src-badge"><span class="src-dot k-'+esc(b.kind)+'"></span>'+esc(b.source)+'</span></div><h3 class="card-title"><a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.title)+'</a></h3><div class="card-actions"><button class="icon-btn" data-bm-rm="'+i+'" aria-label="Hapus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></article>'}).join("");
+}
+
+function describeWl(w){
+  var p=[];
+  if(w.region==="id")p.push("ID");else if(w.region==="global")p.push("Global");else p.push("ID+Global");
+  var TL={"1d":"24 jam","7d":"7 hari","30d":"30 hari","lastmonth":"Bulan lalu","custom":"Kustom"};
+  p.push(TL[w.time]||w.time);
+  if(w.strict)p.push("ketat");
+  if(w.sites&&w.sites.length)p.push(w.sites.length+" portal");
+  return p.join(" \u00b7 ");
+}
+function saveWl(){
+  var q=$("#search-input").value.trim();
+  if(!q){toast("Tidak ada pencarian aktif");return}
+  var name=(window.prompt&&window.prompt("Nama watchlist:",q.slice(0,60)))||"";name=name.trim();if(!name)return;
+  var item={id:"wl_"+Date.now(),name:name,query:q,region:S.region,time:S.time,customFrom:S.customFrom,customTo:S.customTo,strict:S.strict,sites:(S.sites||[]).slice()};
+  S.watchlists=S.watchlists||[];S.watchlists.unshift(item);S.watchlists=S.watchlists.slice(0,50);
+  save();toast("Watchlist tersimpan: "+name);renderWl();
+}
+function runWl(id){
+  var w=(S.watchlists||[]).find(function(x){return x.id===id});if(!w)return;
+  S.region=w.region;S.time=w.time;S.customFrom=w.customFrom||"";S.customTo=w.customTo||"";S.strict=!!w.strict;S.sites=(w.sites||[]).slice();save();
+  $("#search-input").value=w.query;$("#search-box").classList.add("has-value");
+  syncChips();closeDrawers();runSearch(w.query);
+}
+function delWl(id){S.watchlists=(S.watchlists||[]).filter(function(x){return x.id!==id});save();renderWl()}
+function renderWl(){
+  var l=$("#watchlist-list");
+  var head='<div style="display:flex;justify-content:flex-end;padding:0 0 12px"><button class="btn-primary" id="btn-add-wl"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Simpan pencarian sekarang</button></div>';
+  if(!S.watchlists||S.watchlists.length===0){
+    l.innerHTML=head+'<div class="empty-mini">Belum ada watchlist.<br>Lakukan pencarian, lalu tap ikon \u2b50 di atas hasil.</div>';
+  }else{
+    l.innerHTML=head+S.watchlists.map(function(w){return '<div class="saved-row"><button class="saved-text" data-wl-run="'+esc(w.id)+'">'+esc(w.name)+'<span class="saved-meta">'+esc(w.query)+' \u00b7 '+esc(describeWl(w))+'</span></button><button class="icon-btn" data-wl-del="'+esc(w.id)+'" aria-label="Hapus"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>'}).join("");
+  }
+}
+
+function renderRecent(){
+  var el=$("#recent-list");
+  if(S.recent.length===0){el.innerHTML='<div class="empty-mini">Belum ada riwayat pencarian.</div>';return}
+  el.innerHTML=S.recent.map(function(q,i){return'<div class="saved-row"><button class="saved-text" data-recent-run="'+esc(q)+'">'+esc(q)+'</button><button class="icon-btn" data-recent-del="'+i+'" aria-label="Hapus"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>'}).join("");
+}
+
+function toast(msg,undoFn){
+  var el=$("#toast");el.innerHTML="";
+  var m=document.createElement("span");m.textContent=msg;el.appendChild(m);
+  if(undoFn){var b=document.createElement("button");b.textContent="Batal";b.addEventListener("click",function(){undoFn();el.classList.remove("show")});el.appendChild(b)}
+  el.classList.add("show");
+  if(toastT)clearTimeout(toastT);
+  toastT=setTimeout(function(){el.classList.remove("show")},undoFn?4000:2000);
+}
+
+function openDrawer(id){$("#scrim").classList.add("open");var el=document.getElementById(id);el.hidden=false;requestAnimationFrame(function(){el.classList.add("open")});document.body.style.overflow="hidden"}
+function closeDrawers(){$("#scrim").classList.remove("open");document.querySelectorAll(".drawer").forEach(function(d){d.classList.remove("open");setTimeout(function(){d.hidden=true},250)});document.body.style.overflow=""}
+
+function exportR(){
+  var c=JSON.parse($("#results").dataset.cached||"[]");
+  if(c.length===0){toast("Tidak ada hasil");return}
+  var lines=c.map(function(it){var w=it.publishedAt?" ("+rel(new Date(it.publishedAt))+")":"";return"- ["+it.title+"]("+it.url+") \u2014 "+it.source+w});
+  var q=$("#search-input").value.trim();
+  var head="# News Radar: "+q+"\n_"+c.length+" hasil \u00b7 "+new Date().toLocaleString("id-ID")+"_\n\n";
+  navigator.clipboard.writeText(head+lines.join("\n")).then(function(){toast("Disalin ("+c.length+" item)")}).catch(function(){toast("Gagal menyalin")});
+}
+
+function syncChips(){
+  document.querySelectorAll("#region-chips .chip").forEach(function(c){c.classList.toggle("active",c.dataset.region===S.region)});
+  document.querySelectorAll("#time-chips .chip").forEach(function(c){c.classList.toggle("active",c.dataset.time===S.time)});
+  document.querySelectorAll("#site-chips .chip").forEach(function(c){var s=c.dataset.site;if(s==="")c.classList.toggle("active",S.sites.length===0);else c.classList.toggle("active",S.sites.indexOf(s)!==-1)});
+  $("#strict-toggle").classList.toggle("active",S.strict);
+  $("#tcr").classList.toggle("active",S.time==="custom");
+  $("#cf").value=S.customFrom||"";$("#ct").value=S.customTo||"";
+}
+
+var sIn=$("#search-input"),sBox=$("#search-box");
+sIn.addEventListener("input",function(){sBox.classList.toggle("has-value",sIn.value.length>0)});
+$("#search-clear").addEventListener("click",function(){sIn.value="";sBox.classList.remove("has-value");sIn.focus()});
+sIn.addEventListener("keydown",function(e){if(e.key==="Enter"){runSearch(sIn.value);sIn.blur()}});
+
+$("#region-chips").addEventListener("click",function(e){var b=e.target.closest("button.chip");if(!b)return;S.region=b.dataset.region;save();syncChips();if(sIn.value.trim())runSearch(sIn.value)});
+$("#time-chips").addEventListener("click",function(e){var b=e.target.closest("button.chip");if(!b)return;S.time=b.dataset.time;save();syncChips();if(S.time==="custom"&&(!S.customFrom||!S.customTo))return;if(sIn.value.trim())runSearch(sIn.value)});
+$("#cf").addEventListener("change",function(){S.customFrom=$("#cf").value;save();if(S.customFrom&&S.customTo&&sIn.value.trim())runSearch(sIn.value)});
+$("#ct").addEventListener("change",function(){S.customTo=$("#ct").value;save();if(S.customFrom&&S.customTo&&sIn.value.trim())runSearch(sIn.value)});
+
+$("#site-chips").addEventListener("click",function(e){var b=e.target.closest("button.chip");if(!b)return;var s=b.dataset.site;if(s==="")S.sites=[];else{var i=S.sites.indexOf(s);if(i===-1)S.sites.push(s);else S.sites.splice(i,1)}save();syncChips();if(sIn.value.trim())runSearch(sIn.value)});
+
+$("#strict-toggle").addEventListener("click",function(){S.strict=!S.strict;save();syncChips();if(sIn.value.trim())runSearch(sIn.value)});
+
+$("#source-filter").addEventListener("click",function(e){var b=e.target.closest("button.chip");if(!b)return;activeKind=b.dataset.filter;activeDomain="";render()});
+$("#domain-filter").addEventListener("click",function(e){var b=e.target.closest("button.chip");if(!b)return;activeDomain=b.dataset.domain||"";render()});
+
+document.querySelectorAll("[data-src]").forEach(function(cb){cb.checked=!!S.sources[cb.dataset.src];cb.addEventListener("change",function(){S.sources[cb.dataset.src]=cb.checked;save()})});
+var pIn=$("#proxy-url-input");pIn.value=S.proxyUrl||"";
+function commitPx(){S.proxyUrl=pIn.value.trim();save()}
+pIn.addEventListener("change",commitPx);pIn.addEventListener("blur",commitPx);
+
+$("#theme-seg").addEventListener("click",function(e){var b=e.target.closest("button[data-theme]");if(!b)return;S.theme=b.dataset.theme;save();applyTheme()});
+
+$("#btn-settings").addEventListener("click",function(){renderRecent();openDrawer("drawer-settings")});
+$("#btn-bookmarks").addEventListener("click",function(){renderBm();openDrawer("drawer-bookmarks")});
+$("#btn-watchlist").addEventListener("click",function(){renderWl();openDrawer("drawer-watchlist")});
+$("#btn-save-watchlist").addEventListener("click",saveWl);
+$("#btn-export").addEventListener("click",exportR);
+$("#scrim").addEventListener("click",closeDrawers);
+document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",closeDrawers)});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDrawers()});
+
+$("#recent-list").addEventListener("click",function(e){
+  var r=e.target.closest("[data-recent-run]");
+  if(r){sIn.value=r.dataset.recentRun;sBox.classList.add("has-value");closeDrawers();runSearch(r.dataset.recentRun);return}
+  var d=e.target.closest("[data-recent-del]");
+  if(d){S.recent.splice(+d.dataset.recentDel,1);save();renderRecent()}
+});
+$("#watchlist-list").addEventListener("click",function(e){
+  if(e.target.closest("#btn-add-wl")){saveWl();return}
+  var r=e.target.closest("[data-wl-run]");if(r){runWl(r.dataset.wlRun);return}
+  var d=e.target.closest("[data-wl-del]");if(d){delWl(d.dataset.wlDel);return}
+});
+$("#empty-state").addEventListener("click",function(e){var r=e.target.closest("[data-recent]");if(!r)return;sIn.value=r.dataset.recent;sBox.classList.add("has-value");runSearch(r.dataset.recent)});
+
+$("#results").addEventListener("click",function(e){
+  var btn=e.target.closest("[data-action]");if(!btn)return;
+  var i=+btn.dataset.i;var c=JSON.parse($("#results").dataset.cached||"[]");var it=c[i];if(!it)return;
+  if(btn.dataset.action==="bookmark")toggleBm(it);
+  else if(btn.dataset.action==="share"){if(navigator.share)navigator.share({title:it.title,url:it.url}).catch(function(){});else{navigator.clipboard.writeText(it.url);toast("Tautan disalin")}}
+  else if(btn.dataset.action==="copy"){navigator.clipboard.writeText(it.url);toast("Tautan disalin")}
+});
+$("#results").addEventListener("contextmenu",function(e){
+  var card=e.target.closest("article.card");if(!card)return;e.preventDefault();
+  var i=+card.dataset.i;var c=JSON.parse($("#results").dataset.cached||"[]");var it=c[i];if(!it)return;
+  var src=it.source;if(hidden.indexOf(src)!==-1)return;
+  hidden.push(src);render();
+  toast("Disembunyikan: "+src,function(){hidden=hidden.filter(function(s){return s!==src});render()});
+});
+$("#bookmarks-list").addEventListener("click",function(e){var rm=e.target.closest("[data-bm-rm]");if(!rm)return;S.bookmarks.splice(+rm.dataset.bmRm,1);save();renderBm();render()});
+
+applyTheme();syncChips();
+emptyState("Mulai mencari","Ketik kata kunci untuk mengambil berita & diskusi sosial.");
+var uq=new URL(location.href).searchParams.get("q");
+if(uq){sIn.value=uq;sBox.classList.add("has-value");runSearch(uq)}
+</script>
+</body>
+</html>
