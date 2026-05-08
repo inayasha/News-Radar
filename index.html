@@ -47,6 +47,13 @@ mark{background:var(--hl-bg);color:var(--hl-fg);padding:0 2px;border-radius:3px;
 .tcr input[type=date]{flex:1;min-width:130px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft);color:var(--fg);font-size:13px;outline:none}
 .tcr input[type=date]:focus{border-color:var(--accent)}
 .meta-row{padding:10px 16px 6px;font-size:12px;color:var(--fg-muted);display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;letter-spacing:.04em;gap:8px}
+.filter-summary{display:flex;align-items:center;gap:8px;padding:0 16px 8px;font-size:11px;color:var(--fg-muted)}
+.filter-summary .fs-text{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.filter-summary .fs-text strong{color:var(--accent);font-weight:600}
+.filter-summary .fs-reset{background:transparent;border:1px solid var(--border);color:var(--fg-soft);border-radius:999px;padding:4px 12px;font-size:11px;font-weight:500;cursor:pointer;flex-shrink:0;text-transform:none;letter-spacing:0}
+.filter-summary .fs-reset:hover{background:var(--bg-soft);color:var(--fg);border-color:var(--border-2)}
+.es-filter-info{font-size:12px;color:var(--fg-muted);background:var(--bg-soft);padding:8px 12px;border-radius:8px;margin:8px auto 0;max-width:400px;line-height:1.5}
+.es-filter-info strong{color:var(--accent)}
 .meta-actions{display:flex;gap:4px}
 .meta-actions .icon-btn{width:30px;height:30px;color:var(--fg-muted)}
 .meta-actions .icon-btn:hover{color:var(--accent)}
@@ -172,6 +179,10 @@ mark{background:var(--hl-bg);color:var(--hl-fg);padding:0 2px;border-radius:3px;
 <button class="icon-btn" id="btn-export" aria-label="Salin sebagai markdown"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
 </div>
 </div>
+<div class="filter-summary" id="filter-summary" hidden>
+<span class="fs-text"></span>
+<button class="fs-reset" id="btn-reset-filters">Reset</button>
+</div>
 <main class="results" id="results"></main>
 <div id="empty-state" class="state">
 <div class="state-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
@@ -194,6 +205,9 @@ mark{background:var(--hl-bg);color:var(--hl-fg);padding:0 2px;border-radius:3px;
 </div>
 <div class="section-label">Workers tersimpan</div>
 <div id="workers-list"></div>
+<div class="section-label">Filter pencarian</div>
+<div id="settings-filter-summary" style="font-size:13px;color:var(--fg-soft);line-height:1.5;margin-bottom:8px"></div>
+<button class="btn-primary" id="btn-reset-filters-settings" style="background:transparent;color:var(--fg);border:1px solid var(--border-2)">Reset semua filter</button>
 <div class="section-label">Sumber utama</div>
 <label class="check-row"><input type="checkbox" data-src="news" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Berita (Google News)<span class="check-hint">Detik, Kompas, Antara, BBC, dll</span></span></label>
 <label class="check-row"><input type="checkbox" data-src="reddit" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Reddit<span class="check-hint">Posts dari seluruh subreddit</span></span></label>
@@ -405,7 +419,7 @@ async function runSearch(q){
   var ts=tasks(q);
   if(ts.length===0){toast("Aktifkan minimal satu sumber");return}
   $("#empty-state").hidden=true;skeleton(Math.min(6,ts.length*2));showProgress(ts);
-  $("#meta-row").hidden=true;$("#source-filter-wrap").hidden=true;$("#domain-filter-wrap").hidden=true;
+  $("#meta-row").hidden=true;$("#source-filter-wrap").hidden=true;$("#domain-filter-wrap").hidden=true;$("#filter-summary").hidden=true;
   lastResults=[];activeKind="all";activeDomain="";hidden=[];
   var ps=ts.map(function(task,idx){
     var pg=document.querySelector('#progress [data-i="'+idx+'"]');
@@ -424,7 +438,7 @@ async function runSearch(q){
   if(tk!==token)return;
   render();
   setTimeout(function(){if(tk===token)$("#progress").hidden=true},1500);
-  if(lastResults.length===0)emptyState('Tidak ada hasil untuk "'+q+'"',"Coba kata kunci lain, perluas waktu, atau matikan 'Cari ketat'.");
+  if(lastResults.length===0)emptyState('Tidak ada hasil untuk "'+q+'"',"Coba kata kunci lain.",{noResults:true});
 }
 
 function highlight(text,q){
@@ -478,6 +492,7 @@ function render(){
 
   $("#meta-row").hidden=false;
   $("#meta-count").textContent=filtered.length+" hasil";
+  updateFilterSummary();
 
   var bm={};for(var b=0;b<S.bookmarks.length;b++)bm[S.bookmarks[b].url]=1;
   var bmF='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
@@ -494,11 +509,23 @@ function render(){
   $("#results").dataset.cached=JSON.stringify(filtered.map(function(it){return{url:it.url,title:it.title,source:it.source,publishedAt:(it.publishedAt&&!isNaN(it.publishedAt.getTime()))?it.publishedAt.toISOString():null,kind:it.kind,snippet:it.snippet||""}}));
 }
 
-function emptyState(t,d){
+function emptyState(t,d,opts){
+  opts=opts||{};
   var el=$("#empty-state");el.hidden=false;
   el.querySelector(".state-title").textContent=t;
-  el.querySelector(".state-desc").textContent=d;
-  el.querySelector("#recent-suggestions").innerHTML=S.recent.slice(0,5).map(function(q){return'<button class="chip" data-recent="'+esc(q)+'">'+esc(q)+'</button>'}).join("");
+  var pf=describeActiveFilters();
+  var dEl=el.querySelector(".state-desc");
+  if(opts.noResults&&pf.length>0){
+    dEl.innerHTML='Filter aktif: <strong>'+pf.map(esc).join(" \u00b7 ")+'</strong>. Mungkin terlalu ketat?';
+  }else{
+    dEl.textContent=d;
+  }
+  var actions=[];
+  if(opts.noResults&&pf.length>0){
+    actions.push('<button class="chip" data-reset-filters style="background:var(--accent);color:var(--accent-fg);border-color:var(--accent)">Reset filter ('+pf.length+')</button>');
+  }
+  S.recent.slice(0,5).forEach(function(q){actions.push('<button class="chip" data-recent="'+esc(q)+'">'+esc(q)+'</button>')});
+  el.querySelector("#recent-suggestions").innerHTML=actions.join("");
 }
 
 function toggleBm(item){
@@ -609,6 +636,38 @@ function exportR(){
   navigator.clipboard.writeText(head+lines.join("\n")).then(function(){toast("Disalin ("+c.length+" item)")}).catch(function(){toast("Gagal menyalin")});
 }
 
+function describeActiveFilters(){
+  var p=[];
+  if(S.region==="id")p.push("Indonesia");
+  else if(S.region==="global")p.push("Global");
+  if(S.time==="1d")p.push("24 jam");
+  else if(S.time==="30d")p.push("30 hari");
+  else if(S.time==="lastmonth")p.push("Bulan lalu");
+  else if(S.time==="custom")p.push("Tanggal kustom");
+  if(S.strict)p.push("Cari ketat");
+  if(S.sites.length>0)p.push(S.sites.length+" portal terpilih");
+  return p;
+}
+function updateFilterSummary(){
+  var p=describeActiveFilters();
+  var el=$("#filter-summary");
+  if(el){
+    if(p.length===0){el.hidden=true}
+    else{el.hidden=false;el.querySelector(".fs-text").innerHTML='<strong>'+p.length+' filter aktif:</strong> '+p.map(esc).join(" \u00b7 ")}
+  }
+  var sEl=$("#settings-filter-summary");
+  if(sEl){
+    if(p.length===0)sEl.textContent="Tidak ada filter aktif (default).";
+    else sEl.innerHTML=p.length+' aktif: <strong>'+p.map(esc).join(" \u00b7 ")+'</strong>';
+  }
+}
+function resetFilters(){
+  S.region="both";S.time="7d";S.customFrom="";S.customTo="";S.strict=false;S.sites=[];
+  save();syncChips();
+  toast("Filter di-reset");
+  if(sIn.value.trim())runSearch(sIn.value);
+}
+
 function syncChips(){
   document.querySelectorAll("#region-chips .chip").forEach(function(c){c.classList.toggle("active",c.dataset.region===S.region)});
   document.querySelectorAll("#time-chips .chip").forEach(function(c){c.classList.toggle("active",c.dataset.time===S.time)});
@@ -616,6 +675,7 @@ function syncChips(){
   $("#strict-toggle").classList.toggle("active",S.strict);
   $("#tcr").classList.toggle("active",S.time==="custom");
   $("#cf").value=S.customFrom||"";$("#ct").value=S.customTo||"";
+  updateFilterSummary();
 }
 
 var sIn=$("#search-input"),sBox=$("#search-box");
@@ -631,6 +691,9 @@ $("#ct").addEventListener("change",function(){S.customTo=$("#ct").value;save();i
 $("#site-chips").addEventListener("click",function(e){var b=e.target.closest("button.chip");if(!b)return;var s=b.dataset.site;if(s==="")S.sites=[];else{var i=S.sites.indexOf(s);if(i===-1)S.sites.push(s);else S.sites.splice(i,1)}save();syncChips();if(sIn.value.trim())runSearch(sIn.value)});
 
 $("#strict-toggle").addEventListener("click",function(){S.strict=!S.strict;save();syncChips();if(sIn.value.trim())runSearch(sIn.value)});
+
+$("#btn-reset-filters").addEventListener("click",resetFilters);
+$("#btn-reset-filters-settings").addEventListener("click",resetFilters);
 
 $("#source-filter").addEventListener("click",function(e){var b=e.target.closest("button.chip");if(!b)return;activeKind=b.dataset.filter;activeDomain="";render()});
 $("#domain-filter").addEventListener("click",function(e){var b=e.target.closest("button.chip");if(!b)return;activeDomain=b.dataset.domain||"";render()});
@@ -667,7 +730,11 @@ $("#watchlist-list").addEventListener("click",function(e){
   var r=e.target.closest("[data-wl-run]");if(r){runWl(r.dataset.wlRun);return}
   var d=e.target.closest("[data-wl-del]");if(d){delWl(d.dataset.wlDel);return}
 });
-$("#empty-state").addEventListener("click",function(e){var r=e.target.closest("[data-recent]");if(!r)return;sIn.value=r.dataset.recent;sBox.classList.add("has-value");runSearch(r.dataset.recent)});
+$("#empty-state").addEventListener("click",function(e){
+  if(e.target.closest("[data-reset-filters]")){resetFilters();return}
+  var r=e.target.closest("[data-recent]");if(!r)return;
+  sIn.value=r.dataset.recent;sBox.classList.add("has-value");runSearch(r.dataset.recent);
+});
 
 $("#results").addEventListener("click",function(e){
   var btn=e.target.closest("[data-action]");if(!btn)return;
