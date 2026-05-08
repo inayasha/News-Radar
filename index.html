@@ -56,7 +56,7 @@ mark{background:var(--hl-bg);color:var(--hl-fg);padding:0 2px;border-radius:3px;
 .card-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fg-muted);flex-wrap:wrap}
 .src-badge{color:var(--accent);font-weight:500;display:inline-flex;align-items:center;gap:4px}
 .src-dot{width:6px;height:6px;border-radius:999px;background:var(--accent);flex-shrink:0}
-.src-dot.k-news{background:#2563eb}.src-dot.k-reddit{background:#ff4500}.src-dot.k-bluesky{background:#0085ff}.src-dot.k-kaskus{background:#063}.src-dot.k-kompasiana{background:#0089bd}.src-dot.k-telegram{background:#08c}.src-dot.k-youtube{background:#f03}.src-dot.k-mastodon{background:#6364ff}.src-dot.k-hn{background:#f60}
+.src-dot.k-news{background:#2563eb}.src-dot.k-reddit{background:#ff4500}.src-dot.k-bluesky{background:#0085ff}.src-dot.k-kaskus{background:#063}.src-dot.k-kompasiana{background:#0089bd}.src-dot.k-telegram{background:#08c}.src-dot.k-youtube{background:#f03}.src-dot.k-mastodon{background:#6364ff}.src-dot.k-hn{background:#f60}.src-dot.k-gov{background:#dc2626}
 .card-title{font-weight:500;font-size:15px;line-height:1.4;color:var(--fg);margin:0}
 .card-title a{color:inherit}
 .card-snippet{font-size:13px;color:var(--fg-soft);line-height:1.5;margin:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -198,6 +198,11 @@ mark{background:var(--hl-bg);color:var(--hl-fg);padding:0 2px;border-radius:3px;
 <label class="check-row"><input type="checkbox" data-src="kompasiana" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Kompasiana</span></label>
 <label class="check-row"><input type="checkbox" data-src="telegram" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Telegram channels</span></label>
 <label class="check-row"><input type="checkbox" data-src="youtube" checked><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">YouTube</span></label>
+<div class="section-label">Sumber Pemerintah (via Google)</div>
+<label class="check-row"><input type="checkbox" data-src="setkab"><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Setkab<span class="check-hint">Siaran pers Sekretariat Kabinet</span></span></label>
+<label class="check-row"><input type="checkbox" data-src="kemnaker"><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Kemnaker<span class="check-hint">Kementerian Ketenagakerjaan</span></span></label>
+<label class="check-row"><input type="checkbox" data-src="dpr"><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">DPR RI<span class="check-hint">Berita & RUU dari dpr.go.id</span></span></label>
+<label class="check-row"><input type="checkbox" data-src="ma"><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Mahkamah Agung<span class="check-hint">Putusan & berita mahkamahagung.go.id</span></span></label>
 <div class="section-label">Opsional</div>
 <label class="check-row"><input type="checkbox" data-src="mastodon"><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Mastodon</span></label>
 <label class="check-row"><input type="checkbox" data-src="hn"><span class="check-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 10 17 20 7"/></svg></span><span class="check-text">Hacker News</span></label>
@@ -227,11 +232,10 @@ mark{background:var(--hl-bg);color:var(--hl-fg);padding:0 2px;border-radius:3px;
 <script>
 "use strict";
 var LS = "newsradar_v1";
-var DSRC = { news:1,reddit:1,bluesky:1,kaskus:1,kompasiana:1,telegram:1,youtube:1,mastodon:0,hn:0 };
 function load(){try{var v=localStorage.getItem(LS);return v?JSON.parse(v):null}catch(e){return null}}
 function save(){try{localStorage.setItem(LS,JSON.stringify({sources:S.sources,region:S.region,time:S.time,customFrom:S.customFrom,customTo:S.customTo,strict:S.strict,sites:S.sites,theme:S.theme,proxyUrl:S.proxyUrl||"",recent:S.recent.slice(0,10),bookmarks:S.bookmarks.slice(0,200),watchlists:(S.watchlists||[]).slice(0,50)}))}catch(e){}}
 var S = load() || {};
-S.sources = Object.assign({}, {news:true,reddit:true,bluesky:true,kaskus:true,kompasiana:true,telegram:true,youtube:true,mastodon:false,hn:false}, S.sources||{});
+S.sources = Object.assign({}, {news:true,reddit:true,bluesky:true,kaskus:true,kompasiana:true,telegram:true,youtube:true,mastodon:false,hn:false,setkab:false,kemnaker:false,dpr:false,ma:false}, S.sources||{});
 S.region = S.region||"both"; S.time = S.time||"7d";
 S.customFrom = S.customFrom||""; S.customTo = S.customTo||"";
 S.strict = !!S.strict; S.sites = Array.isArray(S.sites)?S.sites:[];
@@ -271,7 +275,6 @@ function rdtPreset(){
   if(d<=1)return"day";if(d<=7)return"week";if(d<=31)return"month";if(d<=366)return"year";return"all";
 }
 function tFilter(items){
-  if(S.time!=="lastmonth"&&S.time!=="custom")return items;
   var r=tRange();
   return items.filter(function(it){if(!it.publishedAt||isNaN(it.publishedAt.getTime()))return true;var t=it.publishedAt.getTime();return t>=r.since&&t<=r.until});
 }
@@ -282,6 +285,7 @@ function refine(q,opts){
     var ss=S.sites.map(function(s){return"site:"+s});
     x+=ss.length===1?" "+ss[0]:" ("+ss.join(" OR ")+")";
   }
+  if(opts.extraSite){x+=" site:"+opts.extraSite}
   return x;
 }
 
@@ -323,7 +327,7 @@ async function sNews(q,reg,kind,lab,opts){
   }
   return tFilter(out);
 }
-async function sSite(q,site,lab,kind){return sNews(refine(q)+" site:"+site,"id",kind,lab,{applySites:false})}
+async function sSite(q,site,lab,kind){return sNews(q,"id",kind,lab,{extraSite:site})}
 async function sReddit(q){
   var rq=refine(q),tp=rdtPreset();
   var u="https://www.reddit.com/search.json?q="+encodeURIComponent(rq)+"&t="+tp+"&sort=new&limit=25&include_over_18=on";
@@ -361,6 +365,10 @@ function tasks(q){
   if(S.sources.kompasiana)t.push({kind:"kompasiana",label:"Kompasiana",run:function(){return sSite(q,"kompasiana.com","Kompasiana","kompasiana")}});
   if(S.sources.telegram)t.push({kind:"telegram",label:"Telegram",run:function(){return sSite(q,"t.me","Telegram","telegram")}});
   if(S.sources.youtube)t.push({kind:"youtube",label:"YouTube",run:function(){return sSite(q,"youtube.com","YouTube","youtube")}});
+  if(S.sources.setkab)t.push({kind:"gov",label:"Setkab",run:function(){return sSite(q,"setkab.go.id","Setkab","gov")}});
+  if(S.sources.kemnaker)t.push({kind:"gov",label:"Kemnaker",run:function(){return sSite(q,"kemnaker.go.id","Kemnaker","gov")}});
+  if(S.sources.dpr)t.push({kind:"gov",label:"DPR",run:function(){return sSite(q,"dpr.go.id","DPR RI","gov")}});
+  if(S.sources.ma)t.push({kind:"gov",label:"MA",run:function(){return sSite(q,"mahkamahagung.go.id","Mahkamah Agung","gov")}});
   if(S.sources.mastodon)t.push({kind:"mastodon",label:"Mastodon",run:function(){return sMast(q)}});
   if(S.sources.hn)t.push({kind:"hn",label:"HackerNews",run:function(){return sHN(q)}});
   return t;
@@ -383,7 +391,7 @@ async function runSearch(q){
       render();
     }).catch(function(e){
       if(tk!==token)return;
-      if(pg){pg.classList.add("fail");var sp=pg.querySelector(".pgi-spin");if(sp)sp.remove();pg.insertAdjacentHTML("afterbegin","× ")}
+      if(pg){pg.classList.add("fail");var sp=pg.querySelector(".pgi-spin");if(sp)sp.remove();pg.insertAdjacentHTML("afterbegin","\u00d7 ")}
       console.warn("Source failed:",task.label,e);
     });
   });
@@ -420,7 +428,7 @@ function render(){
   var kinds=Object.keys(kc),fEl=$("#source-filter"),fW=$("#source-filter-wrap");
   if(kinds.length>1){
     fW.hidden=false;
-    var L={news:"Berita",reddit:"Reddit",bluesky:"Bluesky",kaskus:"Kaskus",kompasiana:"Kompasiana",telegram:"Telegram",youtube:"YouTube",mastodon:"Mastodon",hn:"HN"};
+    var L={news:"Berita",reddit:"Reddit",bluesky:"Bluesky",kaskus:"Kaskus",kompasiana:"Kompasiana",telegram:"Telegram",youtube:"YouTube",mastodon:"Mastodon",hn:"HN",gov:"Pemerintah"};
     var H='<button class="chip '+(activeKind==="all"?"active":"")+'" data-filter="all">Semua &middot; '+visible.length+'</button>';
     for(var k=0;k<kinds.length;k++){var kk=kinds[k];H+='<button class="chip '+(activeKind===kk?"active":"")+'" data-filter="'+kk+'">'+(L[kk]||kk)+' &middot; '+kc[kk]+'</button>'}
     fEl.innerHTML=H;
